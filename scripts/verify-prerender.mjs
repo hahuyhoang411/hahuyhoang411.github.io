@@ -107,9 +107,8 @@ try {
       assert.equal(await page.locator("#desktop-content h1").count(), 1, `no-JS ${viewport.name} has homepage text`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no-JS ${viewport.name} must not horizontally overflow`);
       if (viewport.name === "390") {
-        assert.equal(await page.locator(".desktop-icons").evaluate((element) => getComputedStyle(element).display), "none", "mobile no-JS hides the desktop launcher rail");
+        assert.ok(await page.getByRole("navigation", { name: "App launcher" }).isVisible(), "mobile no-JS keeps real launcher links visible");
         assert.equal(await page.locator(".window-titlebar").evaluate((element) => getComputedStyle(element).display), "none", "mobile no-JS hides inert window chrome");
-        assert.equal(await page.locator(".desktop-taskbar").evaluate((element) => getComputedStyle(element).display), "none", "mobile no-JS hides the inert taskbar");
       } else if (viewport.width < 1200) {
         const windowBox = await page.locator(".desktop-window.is-active").boundingBox();
         const headingBox = await page.locator("#desktop-content h1").boundingBox();

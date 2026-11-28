@@ -13,8 +13,8 @@ test("cross-app focus changes route once and same-app focus is a history no-op",
   await expect(page).toHaveURL(/\/projects$/);
   const afterProjects = await historyLength(page);
 
-  // 2. Switch to the existing About window from the taskbar.
-  await page.getByRole("button", { name: "About Ha", exact: true }).click();
+  // 2. Switch to the existing About window from its launcher icon.
+  await page.getByRole("link", { name: "Open About", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(await historyLength(page)).toBe(afterProjects + 1);
 
@@ -38,11 +38,9 @@ test("closing the active mobile app reveals and focuses the frontmost remaining 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  // 1. Launch Projects, then Writing from the mobile Apps menu.
-  await page.getByText("Apps", { exact: true }).click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
-  await page.getByText("Apps", { exact: true }).click();
-  await page.getByRole("link", { name: "Writing", exact: true }).click();
+  // 1. Launch Projects, then Writing from the mobile launcher.
+  await page.getByRole("link", { name: "Open Projects", exact: true }).click();
+  await page.getByRole("link", { name: "Open Writing", exact: true }).click();
   await expect(page).toHaveURL(/\/blog$/);
 
   // 2. Close the active Writing window.
@@ -54,30 +52,46 @@ test("closing the active mobile app reveals and focuses the frontmost remaining 
   await expect(page.locator('[aria-label="Projects window"] .window-titlebar')).toBeFocused();
 });
 
-test("Apps closes on Escape, outside pointer, and selection while preserving sensible focus", async ({
-  page,
-}) => {
+test("desktop and mobile share one launcher without duplicate controls", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const launcher = page.getByRole("navigation", { name: "App launcher" });
+    await expect(launcher).toHaveCount(1);
+    await expect(launcher.getByRole("link")).toHaveText([
+      "Meddies", "About", "Conferences", "Contact", "Projects", "Research", "Travel", "Writing",
+    ]);
+    await expect(page.getByText("Apps", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "About Ha", exact: true })).toHaveCount(0);
+  }
+});
+
+test("windows stay outside the launcher rail while opening, dragging, resizing, and maximizing", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 });
   await page.goto("/");
-  const apps = page.getByText("Apps", { exact: true });
-  const appsMenu = page.locator("details.apps-menu");
-
-  // 1. Escape closes the menu and restores focus to Apps.
-  await apps.click();
-  await expect(page.getByRole("link", { name: "Projects", exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(appsMenu).not.toHaveAttribute("open", "");
-  await expect(apps).toBeFocused();
-
-  // 2. A pointer outside the menu also closes it.
-  await apps.click();
-  await page.locator("#desktop-content").click({ position: { x: 8, y: 8 } });
-  await expect(appsMenu).not.toHaveAttribute("open", "");
-
-  // 3. Selecting an app closes the menu and activates its route.
-  await apps.click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect(appsMenu).not.toHaveAttribute("open", "");
+  await page.getByRole("link", { name: "Open Contact" }).click();
+  const rail = page.getByRole("navigation", { name: "App launcher" });
+  const app = page.getByRole("region", { name: "Contact window" });
+  const assertClearRail = async () => {
+    const [railBox, appBox] = await Promise.all([rail.boundingBox(), app.boundingBox()]);
+    expect(railBox).not.toBeNull();
+    expect(appBox).not.toBeNull();
+    if (railBox && appBox) expect(appBox.x).toBeGreaterThanOrEqual(railBox.x + railBox.width);
+  };
+  await assertClearRail();
+  const titlebar = await app.locator(".window-titlebar").boundingBox();
+  if (!titlebar) throw new Error("Contact titlebar is missing");
+  await page.mouse.move(titlebar.x + 40, titlebar.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(1, titlebar.y + 16, { steps: 4 });
+  await assertClearRail();
+  await page.mouse.up();
+  await page.setViewportSize({ width: 700, height: 650 });
+  await assertClearRail();
+  await page.getByRole("button", { name: "Maximize Contact" }).click();
+  await assertClearRail();
+  await page.getByRole("button", { name: "Restore Contact" }).click();
+  await assertClearRail();
 });
 
 test("minimizing reveals the frontmost app and restoring after a viewport resize keeps controls reachable", async ({
@@ -118,10 +132,9 @@ test("a newly activated app remains hit-testable above a maximized background wi
 }) => {
   await page.goto("/");
 
-  // 1. Maximize About Ha, then launch Projects from Apps.
+  // 1. Maximize About Ha, then launch Projects from the icon rail.
   await page.getByRole("button", { name: "Maximize About Ha" }).click();
-  await page.getByText("Apps", { exact: true }).click();
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.getByRole("link", { name: "Open Projects", exact: true }).click();
   await expect(page).toHaveURL(/\/projects$/);
 
   // 2. The center of Projects receives pointer hit testing, not the maximized About window.
@@ -134,18 +147,12 @@ test("a newly activated app remains hit-testable above a maximized background wi
     .toBe("projects");
 });
 
-test("keyboard Apps selection transfers focus to the launched window without adding history", async ({
+test("keyboard launcher selection transfers focus to the launched window without adding history", async ({
   page,
 }) => {
   await page.goto("/");
-  const apps = page.getByText("Apps", { exact: true });
   const initialHistory = await historyLength(page);
-
-  // 1. Open Apps and choose Projects only with the keyboard.
-  await apps.focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Projects", exact: true })).toBeFocused();
+  await page.getByRole("link", { name: "Open Projects" }).focus();
   await page.keyboard.press("Enter");
 
   // 2. Projects becomes the focused window with one meaningful route entry.
@@ -157,15 +164,15 @@ test("keyboard Apps selection transfers focus to the launched window without add
 test("dismissing the last window transfers keyboard focus to a visible launcher", async ({
   page,
 }) => {
-  const apps = page.getByText("Apps", { exact: true });
+  const aboutIcon = page.getByRole("link", { name: "Open About" });
 
-  // 1. Closing the only mobile window leaves Apps focused.
+  // 1. Closing the only mobile window returns focus to About.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const close = page.getByRole("button", { name: "Close About Ha" });
   await close.focus();
   await page.keyboard.press("Enter");
-  await expect(apps).toBeFocused();
+  await expect(aboutIcon).toBeFocused();
 
   // 2. Minimizing the only desktop window also leaves a visible launcher focused.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -173,7 +180,7 @@ test("dismissing the last window transfers keyboard focus to a visible launcher"
   const minimize = page.getByRole("button", { name: "Minimize About Ha" });
   await minimize.focus();
   await page.keyboard.press("Enter");
-  await expect(apps).toBeFocused();
+  await expect(aboutIcon).toBeFocused();
 });
 
 test("an unknown route is not indexed and offers recovery", async ({ page }) => {

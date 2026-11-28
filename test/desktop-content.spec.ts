@@ -34,10 +34,10 @@ test("content panels restore source-grounded career, writing covers, and release
 
   await page.getByRole("link", { name: "Open Writing" }).click();
   const covers = page.locator(".post-cover img");
-  await expect(covers).toHaveCount(4);
+  await expect(covers.first()).toBeVisible();
   await expect.poll(() =>
     covers.evaluateAll((images) =>
-      images.every((image) => image.complete && image.naturalWidth > 0),
+      images.slice(0, 4).every((image) => image.complete && image.naturalWidth > 0),
     ),
   ).toBe(true);
 
@@ -99,7 +99,7 @@ test("closing About discards its career view while minimizing and restoring reta
 
   await page.getByRole("button", { name: "Career and education" }).click();
   await page.getByRole("button", { name: "Minimize About Ha" }).click();
-  await page.getByRole("button", { name: "About Ha", exact: true }).click();
+  await page.getByRole("link", { name: "Open About", exact: true }).click();
   await expect(page.getByRole("region", { name: "Career and education" })).toBeVisible();
 });
 
@@ -129,23 +129,75 @@ test("content panels fit mobile and remove nonessential motion for reduced motio
   expect(transitionDuration).toBeLessThan(0.001);
 });
 
-test("Travel keeps the supplied order and makes nineteen empty photo frames reachable", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Open Travel" }).click();
-  await expect(page).toHaveURL(/\/travel$/);
+test("Travel groups destinations and serves one decodable photo per European stop without inline credits", async ({ page }) => {
+  await page.goto("/travel");
   await expect(page.getByRole("heading", { name: "Places I've been" })).toBeVisible();
-  const countries = page.locator(".destination-card p");
-  await expect(countries).toHaveCount(19);
-  await expect(countries.evaluateAll((items) => items.map((item) => item.textContent?.trim()))).resolves.toEqual([
-    "🇻🇳 Vietnam", "🇹🇭 Thailand", "🇸🇬 Singapore", "🇲🇲 Myanmar", "🇲🇾 Malaysia",
-    "🇨🇳 China", "🇹🇼 Taiwan", "🇰🇷 South Korea", "🇫🇷 France", "🇨🇭 Switzerland",
-    "🇨🇿 Czechia", "🇩🇪 Germany", "🇧🇪 Belgium", "🇪🇸 Spain", "🇮🇹 Italy",
-    "🇻🇦 Vatican City", "🇶🇦 Qatar", "🇳🇱 Netherlands", "🇬🇷 Greece",
-  ]);
-  await expect(page.locator(".destination-photo img")).toHaveCount(0);
-  await expect(page.locator(".destination-photo")).toHaveCount(19);
+  await page.getByRole("button", { name: "Europe", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Austria" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vietnam" })).toHaveCount(0);
+  await expect(page.locator(".destination-card")).toHaveCount(34);
+  const images = page.locator(".destination-photo img");
+  await expect(images).toHaveCount(34);
+  await expect(page.getByRole("link", { name: /Photo credits|Photo source/ })).toHaveCount(0);
+  expect(await images.evaluateAll(async (nodes) => {
+    const sources = nodes.map((node) => node.getAttribute("src"));
+    await Promise.all(sources.map(async (src) => {
+      const image = new Image();
+      image.src = src!;
+      await image.decode();
+    }));
+    return new Set(sources).size;
+  })).toBe(34);
+
+  await page.getByRole("button", { name: "Asia", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Vietnam" })).toBeVisible();
+  await expect(page.locator(".destination-card")).toHaveCount(9);
+});
+
+test("Conferences distinguishes speakers from attendance and Research links to the paper", async ({ page }) => {
+  await page.goto("/conferences");
+  const events = page.locator(".conference-entry");
+  await expect(events.filter({ hasText: "Speaker" })).toHaveCount(3);
+  await expect(events.filter({ hasText: "Attendee" })).toHaveCount(2);
+  await expect(events.filter({ hasText: "GOSIM AI Paris 2025" })).toContainText("Speaker");
+  await expect(events.filter({ hasText: "GOSIM Paris 2026" })).toContainText("Attendee");
+  await expect(events.filter({ hasText: "Building Commons for Clinical LLMs" })).toContainText("Attendee");
+  await expect(events.filter({ hasText: "EMNLP 2026" })).toContainText("Author");
+  await expect(page.getByText("Photo 01")).toHaveCount(0);
+
+  await page.goto("/research");
+  await expect(page.getByRole("link", { name: "Google Scholar" })).toBeVisible();
+  await page.getByRole("button", { name: /Pensez/ }).click();
+  await expect(page.getByText("P1", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Read the paper" })).toHaveAttribute(
+    "href",
+    "https://aclanthology.org/2025.jeptalnrecital-taln.35/",
+  );
+});
+
+test("Catalog panels share card geometry and every cover decodes on desktop and mobile", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    let reference: string | undefined;
+    for (const route of ["/projects", "/research", "/blog", "/conferences"]) {
+      await page.goto(route);
+      const cards = page.locator(".card-list .index-entry");
+      await expect(cards.first()).toBeVisible();
+      const geometry = await cards.first().evaluate((card) => getComputedStyle(card).gridTemplateColumns.split(" ")[0]);
+      reference ??= geometry;
+      expect(geometry, route).toBe(reference);
+      expect(await cards.evaluateAll(async (entries) => {
+        await Promise.all(entries.map(async (entry) => {
+          const cover = entry.querySelector("img");
+          if (!cover) throw new Error("Missing cover: " + entry.textContent);
+          const image = new Image();
+          image.src = cover.src;
+          await image.decode();
+        }));
+        return entries.every((entry) => entry.scrollWidth <= entry.clientWidth);
+      }), route).toBe(true);
+    }
+  }
 });
 
 test("independent watercolor stickers load behind windows without intercepting desktop input", async ({
@@ -209,7 +261,7 @@ test("panel navigation preserves local list history and the reader returns throu
   await page.getByRole("button", { name: /MeddiesAI/ }).click();
   await expect(back).toBeEnabled();
   await back.click();
-  await expect(page.getByRole("heading", { name: "Projects with clinical stakes." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(forward).toBeEnabled();
   await forward.click();
   await expect(page.getByRole("heading", { name: "MeddiesAI" })).toBeVisible();
@@ -222,13 +274,23 @@ test("panel navigation preserves local list history and the reader returns throu
   await expect(page).toHaveURL(/\/blog$/);
 });
 
+test("Contact opens from the desktop or mobile icon without a menu or taskbar shortcut", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "App launcher" }).getByRole("link", { name: "Open Contact" })).toHaveCount(1);
+    await page.getByRole("link", { name: "Open Contact" }).click();
+    await expect(page.getByRole("region", { name: "Contact window" })).toBeVisible();
+  }
+});
+
 test("Contact restores verified profiles and content panels retain measurable vertical breathing room", async ({ page }) => {
   await page.goto("/contact");
   const profiles = [
     ["GitHub", "https://github.com/hahuyhoang411"],
     ["LinkedIn", "https://www.linkedin.com/in/hoanghavn/"],
     ["X", "https://x.com/HaHoang411"],
-    ["Google Scholar", "https://scholar.google.com/citations?user=3voc4NEAAAAJ&hl=en&authuser=1"],
+    ["Google Scholar", "https://scholar.google.com/citations?user=3voc4NEAAAAJ&hl=en"],
     ["Threads", "https://www.threads.com/@hahuyhoanghhh"],
   ];
   for (const [name, href] of profiles) {
@@ -243,8 +305,8 @@ test("Contact restores verified profiles and content panels retain measurable ve
 
   await page.goto("/blog");
   await expect.poll(() => page.locator(".post-list").count()).toBe(1);
-  const writingGap = await page.locator(".writing-panel").evaluate((panel) => {
-    const head = panel.querySelector(".writing-head")?.getBoundingClientRect();
+  const writingGap = await page.locator(".catalog-panel").evaluate((panel) => {
+    const head = panel.querySelector(".card-heading")?.getBoundingClientRect();
     const list = panel.querySelector(".post-list")?.getBoundingClientRect();
     return head && list ? list.top - head.bottom : 0;
   });
