@@ -30,8 +30,6 @@
 	text-decoration: none;
 }
 .desktop-menubar button,
-.desktop-taskbar button,
-.desktop-taskbar a,
 .desktop-icons button,
 .desktop-icons a,
 .window-titlebar button {
@@ -42,7 +40,7 @@
 	cursor: pointer;
 }
 .desktop-area {
-	height: calc(100dvh - 80px);
+	height: calc(100dvh - 35px);
 	position: relative;
 	overflow: hidden;
 	background: #fdfbf5;
@@ -75,7 +73,9 @@
 	left: 20px;
 	top: 20px;
 	display: grid;
-	gap: 16px;
+	gap: clamp(6px, 1.8vh, 16px);
+	max-height: calc(100% - 24px);
+	overflow-y: auto;
 	z-index: 5;
 }
 .desktop-icons button,
@@ -104,7 +104,10 @@
 	border-radius: 10px;
 	background: color-mix(in srgb, var(--desk-paper) 70%, transparent);
 }
+.desktop-icons a[aria-current="page"] svg { background: var(--desk-soft); }
+.window-stack { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .desktop-window {
+	pointer-events: auto;
 	position: absolute;
 	display: flex;
 	flex-direction: column;
@@ -195,7 +198,6 @@
 }
 .about-panel h1,
 .list-panel h1,
-.writing-panel h1,
 .contact-panel h1,
 .reading-panel > h1,
 .empty-state h1 {
@@ -275,92 +277,38 @@
 	color: var(--desk-mute);
 }
 .list-panel,
-.writing-panel,
 .contact-panel {
 	padding: 29px 31px;
 }
-.list-panel h1,
-.writing-panel h1 {
+.list-panel h1 {
 	font-size: 30px;
 	max-width: 440px;
 }
-.list-panel article {
-	display: grid;
-	grid-template-columns: 32px 1fr auto;
-	gap: 10px;
-	align-items: center;
-	padding: 15px 0;
-	border-top: 1px solid var(--desk-line);
-	font-size: 11px;
-}
-.list-panel article > span {
-	font-family: ui-monospace, monospace;
-	color: var(--desk-teal);
-}
-.list-panel article b {
-	font-size: 13px;
-}
-.list-panel article p {
-	margin: 3px 0 0;
-	color: var(--desk-mute);
-}
-.list-panel article em {
-	font-style: normal;
-	color: var(--desk-teal);
-	border: 1px solid var(--desk-line);
-	border-radius: 20px;
-	padding: 4px 6px;
-}
-.writing-head {
+.card-heading {
 	display: flex;
-	gap: 20px;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+	align-items: baseline;
 	justify-content: space-between;
-	align-items: end;
+	margin-bottom: 16px;
 }
-.writing-head label {
+.card-heading h1 { margin: 0; }
+.card-heading .source-link { margin-top: 0; }
+.card-heading label {
 	display: grid;
 	gap: 5px;
-	font-size: 10px;
 	color: var(--desk-mute);
+	font-size: 11px;
 }
-.writing-head input {
-	width: 180px;
+.card-heading input {
+	max-width: 100%;
 	border: 1px solid var(--desk-line);
 	border-radius: 7px;
 	padding: 8px;
 	font: inherit;
 	color: var(--desk-ink);
 }
-.post-list {
-	border-top: 1px solid var(--desk-line);
-}
-.post-list button,
-.post-list a {
-	display: grid;
-	gap: 5px;
-	width: 100%;
-	padding: 15px 0;
-	text-align: left;
-	border: 0;
-	border-bottom: 1px solid var(--desk-line);
-	background: transparent;
-	color: inherit;
-	cursor: pointer;
-}
-.post-list button:hover b,
-.post-list button:focus-visible b,
-.post-list a:hover b,
-.post-list a:focus-visible b {
-	color: var(--desk-teal);
-}
-.post-list small,
-.post-list span {
-	color: var(--desk-mute);
-	font-size: 11px;
-}
-.post-list b {
-	font-size: 15px;
-}
+.card-list { border-bottom: 1px solid var(--desk-line); }
 .empty-state,
 .loading-state {
 	display: grid;
@@ -419,50 +367,11 @@
 	max-width: 100%;
 	height: auto;
 }
-.desktop-taskbar {
-	position: fixed;
-	z-index: 200;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	height: 45px;
-	display: flex;
-	align-items: center;
-	gap: 18px;
-	padding: 0 13px;
-	border-top: 1px solid var(--desk-line);
-	background: color-mix(in srgb, var(--desk-paper) 91%, var(--desk-soft));
-	font-size: 11px;
-}
-.task-apps {
-	display: flex;
-	gap: 4px;
-	flex: 1;
-	overflow: auto;
-}
-.task-apps button {
-	padding: 6px 9px;
-	white-space: nowrap;
-	border-radius: 7px;
-	font-size: 10px;
-}
-.task-apps button.is-active {
-	border: 1px solid var(--desk-line);
-	background: #fff;
-	color: var(--desk-teal);
-}
-.task-contact {
-	display: flex !important;
-	gap: 5px;
-	align-items: center;
-	color: var(--desk-teal) !important;
-	font-weight: 750;
-}
 @media (min-width: 700px) and (max-width: 1199px) {
 	/* A desktop-sized prerender is not allowed to crop its active reading window. */
 	html:not([data-js]) .desktop-window,
 	html:not([data-js]) .desktop-window.is-maximized {
-		left: 116px !important;
+		left: 6px !important;
 		right: 16px !important;
 		top: 24px !important;
 		bottom: 12px !important;
@@ -473,8 +382,6 @@
 @media (max-width: 699px) {
 	/* Prerendered desktop windows become a normal readable document until JS boots. */
 	html:not([data-js]) .sticker-wall,
-	html:not([data-js]) .desktop-icons,
-	html:not([data-js]) .desktop-taskbar,
 	html:not([data-js]) .window-titlebar,
 	html:not([data-js]) .window-resize {
 		display: none;
@@ -482,8 +389,10 @@
 	html:not([data-js]) .desktop-area {
 		height: auto;
 		min-height: calc(100dvh - 35px);
+		padding-bottom: 71px;
 		overflow: visible;
 	}
+	html:not([data-js]) .window-stack { position: static; }
 	html:not([data-js]) .desktop-window,
 	html:not([data-js]) .desktop-window.is-maximized {
 		position: relative;
@@ -553,16 +462,8 @@
 		display: none;
 	}
 	.list-panel,
-	.writing-panel,
 	.contact-panel {
 		padding: 28px 22px;
-	}
-	.writing-head {
-		display: block;
-	}
-	.writing-head input {
-		width: 100%;
-		margin-top: 4px;
 	}
 	.reading-panel {
 		padding: 23px 21px 46px;
@@ -570,14 +471,7 @@
 	.reading-panel > h1 {
 		font-size: 33px;
 	}
-	.desktop-taskbar {
-		height: 71px;
-		display: block;
-		padding: 7px 12px;
-	}
-	.task-contact {
-		display: none !important;
-	}
+
 }
 @media (prefers-reduced-motion: reduce) {
 	.desktop-window {
@@ -586,24 +480,18 @@
 }
 .index-entry {
 	display: grid;
-	grid-template-columns: 112px minmax(0, 1fr) auto auto;
-	gap: 10px;
+	grid-template-columns: 124px minmax(0, 1fr) auto;
+	gap: 14px;
 	align-items: center;
 	width: 100%;
-	padding: 15px 0;
+	padding: 12px 0;
 	border: 0;
 	border-top: 1px solid var(--desk-line);
 	background: transparent;
 	color: inherit;
 	text-align: left;
+	text-decoration: none;
 	cursor: pointer;
-}
-.entry-thumb {
-	width: 100%;
-	aspect-ratio: 16 / 9;
-	object-fit: contain;
-	border: 1px solid var(--desk-line);
-	border-radius: 8px;
 }
 .detail-image {
 	display: block;
@@ -614,29 +502,12 @@
 	border-radius: 8px;
 	margin-bottom: 20px;
 }
-.index-entry > span {
-	font-family: ui-monospace, monospace;
-	color: var(--desk-teal);
-}
-.index-entry b {
-	font-size: 13px;
-}
-.index-entry p {
-	margin: 3px 0 0;
-	color: var(--desk-mute);
-	font-size: 11px;
-}
-.index-entry em {
-	font-style: normal;
-	color: var(--desk-teal);
-	border: 1px solid var(--desk-line);
-	border-radius: 20px;
-	padding: 4px 6px;
-	font-size: 10px;
-}
-.index-entry strong {
-	color: var(--desk-teal);
-}
+.card-copy { display: grid; gap: 4px; min-width: 0; }
+.card-copy b { font-size: 15px; line-height: 1.25; }
+.card-copy small { color: var(--desk-teal); font-size: 10px; font-weight: 700; }
+.card-copy > span { color: var(--desk-mute); font-size: 12px; line-height: 1.4; }
+.card-arrow { color: var(--desk-teal); }
+.index-entry:not(:has(.post-cover)) .card-copy { grid-column: 1 / 3; }
 .index-entry:hover b,
 .index-entry:focus-visible b {
 	color: var(--desk-teal);
@@ -657,9 +528,6 @@
 @media (max-width: 699px) {
 	.index-entry {
 		grid-template-columns: 80px minmax(0, 1fr) auto;
-	}
-	.index-entry em {
-		display: none;
 	}
 	.detail-panel {
 		padding: 28px 22px;
@@ -684,81 +552,31 @@
 	border-radius: 10px;
 	background: color-mix(in srgb, var(--desk-paper) 70%, transparent);
 }
-.apps-menu {
-	position: relative;
-}
-.apps-menu summary {
-	cursor: pointer;
-	list-style: none;
-	padding: 5px 7px;
-	border-radius: 5px;
-	font-size: 11px;
-}
-.apps-menu summary::-webkit-details-marker {
-	display: none;
-}
-.apps-menu summary:hover,
-.apps-menu summary:focus-visible {
-	background: var(--desk-soft);
-}
-.apps-menu > div {
-	position: absolute;
-	z-index: 300;
-	top: 28px;
-	left: 0;
-	display: grid;
-	min-width: 135px;
-	padding: 5px;
-	border: 1px solid var(--desk-line);
-	border-radius: 9px;
-	background: var(--desk-paper);
-	box-shadow: 0 12px 32px rgba(35, 38, 35, 0.14);
-}
-.apps-menu button,
-.apps-menu a {
-	padding: 7px 8px;
-	border: 0;
-	border-radius: 5px;
-	background: transparent;
-	color: var(--desk-ink);
-	font: inherit;
-	text-align: left;
-	text-decoration: none;
-	cursor: pointer;
-}
-.apps-menu button:hover,
-.apps-menu button:focus-visible,
-.apps-menu a:hover,
-.apps-menu a:focus-visible {
-	background: var(--desk-soft);
-	color: var(--desk-teal);
-}
-.entry-number {
-	margin: 0;
-	color: var(--desk-teal);
-	font-family: ui-monospace, monospace;
-	font-size: 11px;
-}
-.writing-head {
-	margin-top: 0;
-}
 @media (max-width: 699px) {
-	.task-apps {
-		display: flex !important;
-		gap: 5px;
-		overflow: auto;
+	.desktop-icons {
+		position: fixed;
+		inset: auto 0 0;
+		height: 71px;
+		max-height: none;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2px;
+		padding: 5px 6px;
+		overflow: auto hidden;
+		border-top: 1px solid var(--desk-line);
+		background: var(--desk-paper);
 	}
-	.task-apps button {
-		border: 1px solid var(--desk-line);
-		background: #fff;
-		color: var(--desk-mute);
+	.desktop-icons a, .desktop-icons .meddies-icon {
+		flex: 0 0 auto;
+		width: auto;
+		min-width: 44px;
+		gap: 2px;
+		font-size: 9px;
 	}
-	.task-contact {
-		display: none !important;
-	}
+	.desktop-icons svg, .desktop-icons .meddies-icon img { width: 34px; height: 32px; }
+	.desktop-icons a span, .desktop-icons .meddies-icon span { padding: 2px 1px; box-shadow: none; }
 }
-
-
 /* Content follow-up: useful detail, with motion reserved for precise pointers. */
 .about-quote {
 	margin: 25px 0 0;
@@ -886,16 +704,9 @@
 	line-height: 1.48;
 }
 .career-mobile-list-back { display: none; }
-.post-list button,
-.post-list a {
-	grid-template-columns: 124px 1fr;
-	gap: 14px;
-	align-items: center;
-	padding: 12px 0;
-}
 .post-cover {
 	display: block;
-	aspect-ratio: 16 / 10;
+	aspect-ratio: 16 / 9;
 	border-radius: 7px;
 	overflow: hidden;
 	background: var(--desk-soft);
@@ -906,7 +717,6 @@
 	height: 100%;
 	object-fit: cover;
 }
-.post-copy { display: grid; gap: 5px; }
 .article-cover { margin: 25px 0 32px; }
 .article-cover img {
 	display: block;
@@ -928,17 +738,12 @@
 }
 @media (hover: hover) and (pointer: fine) {
 	.career-role-row,
-	.post-list button,
 	.index-entry,
 	.source-link {
 		transition: transform 160ms ease, background-color 160ms ease, color 160ms ease;
 	}
 	.career-role-row:hover,
 	.career-role-row:focus-visible,
-	.post-list button:hover,
-	.post-list button:focus-visible,
-	.post-list a:hover,
-	.post-list a:focus-visible,
 	.index-entry:hover,
 	.index-entry:focus-visible,
 	.source-link:hover,
@@ -946,10 +751,8 @@
 		transform: translateX(3px);
 		background: color-mix(in srgb, var(--desk-soft) 45%, transparent);
 	}
-	.post-list button:hover .post-cover img,
-	.post-list button:focus-visible .post-cover img,
-	.post-list a:hover .post-cover img,
-	.post-list a:focus-visible .post-cover img { transform: scale(1.025); }
+	.index-entry:hover .post-cover img,
+	.index-entry:focus-visible .post-cover img { transform: scale(1.025); }
 	.post-cover img { transition: transform 220ms ease; }
 }
 @media (max-width: 699px) {
@@ -978,13 +781,10 @@
 	.career-detail-image { height: 190px; }
 	.career-detail-copy h2 { font-size: 25px; }
 	.career-description { margin-top: 13px; font-size: 14px; }
-	.post-list button,
-.post-list a { grid-template-columns: 100px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.desktop-window,
 	.career-role-row,
-	.post-list button,
 	.index-entry,
 	.source-link,
 	.post-cover img,
@@ -998,6 +798,8 @@
 	gap: 16px;
 }
 .travel-heading h1 { margin: 8px 0 0; font-size: 30px; letter-spacing: -0.06em; }
+.travel-group { margin-top: 22px; }
+.travel-group h2 { margin: 0 0 8px; font-size: 14px; }
 .travel-filter { display: flex; gap: 5px; }
 .travel-filter button {
 	border: 1px solid var(--desk-line);
@@ -1024,10 +826,7 @@
 	aspect-ratio: 4 / 3;
 	border: 1px solid var(--desk-line);
 	border-radius: 8px;
-	background:
-		linear-gradient(135deg, transparent 49%, var(--desk-line) 50%, transparent 51%),
-		linear-gradient(45deg, transparent 49%, var(--desk-line) 50%, transparent 51%),
-		var(--desk-soft);
+	background: var(--desk-soft);
 	overflow: hidden;
 }
 .destination-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -1043,6 +842,7 @@
 }
 
 /* Desktop-local controls stay compact and do one real job. */
+.catalog-panel { padding-top: 42px; }
 .index-panel { position: relative; min-height: 100%; padding-top: 34px; }
 .index-panel .list-panel,
 .index-panel .detail-panel { padding-top: 8px; }
@@ -1121,7 +921,6 @@
 	border-color: var(--desk-teal);
 	background: var(--desk-soft);
 }
-.writing-head { margin-bottom: 18px; }
 @media (max-width: 699px) {
 	.index-panel { padding-top: 38px; }
 	.index-panel > .window-navigation { left: 21px; }

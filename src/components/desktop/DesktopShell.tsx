@@ -1,12 +1,12 @@
 import {
 	lazy,
 	Suspense,
-	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
+	type ReactNode,
 } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -20,6 +20,7 @@ import {
 	UserRound,
 } from "lucide-react";
 const BlogPostContent = lazy(() => import("@/components/blog/BlogPostContent"));
+import cityPhotos from "@/data/travel-photos.json";
 import SEO from "@/components/SEO";
 import JsonLd from "@/components/JsonLd";
 import { blogPostingSchema, personSchema } from "@/data/schema";
@@ -45,18 +46,24 @@ import {
 } from "./model";
 import "./desktop.css";
 
-const desktopBounds = (): Bounds => ({
-	width: window.innerWidth,
-	height: window.innerHeight - 78,
-});
+const DESKTOP_RAIL_WIDTH = 110;
+const isMobileViewport = () => window.innerWidth < 700;
+const desktopBounds = (): Bounds => {
+	const mobile = isMobileViewport();
+	return {
+		width: window.innerWidth - (mobile ? 0 : DESKTOP_RAIL_WIDTH),
+		height: window.innerHeight - (mobile ? 106 : 35),
+	};
+};
 
 const apps = [
+	{ id: "about", label: "About", route: "/", Icon: UserRound },
+	{ id: "conferences", label: "Conferences", route: "/conferences", Icon: Mic },
+	{ id: "contact", label: "Contact", route: "/contact", Icon: Mail },
 	{ id: "projects", label: "Projects", route: "/projects", Icon: Folder },
 	{ id: "research", label: "Research", route: "/research", Icon: Microscope },
-	{ id: "writing", label: "Writing", route: "/blog", Icon: BookOpen },
-	{ id: "conferences", label: "Conferences", route: "/conferences", Icon: Mic },
 	{ id: "travel", label: "Travel", route: "/travel", Icon: MapPinned },
-	{ id: "about", label: "About", route: "/about", Icon: UserRound },
+	{ id: "writing", label: "Writing", route: "/blog", Icon: BookOpen },
 ] as const;
 
 function AboutPanel({
@@ -110,19 +117,19 @@ function AboutPanel({
 	);
 }
 type IndexItem = {
-	number: string;
+
 	title: string;
 	summary: string;
 	detail: string;
 	tag?: string;
-	image?: string;
+	image: string;
 	source?: { href: string; label: string };
 	article?: { href: string; label: string };
 };
 
 const projects: IndexItem[] = [
 	{
-		number: "01",
+
 		title: "MeddiesAI",
 		summary: "Clinical intelligence for the hospital",
 		detail:
@@ -132,7 +139,7 @@ const projects: IndexItem[] = [
 		source: { href: "/blog/meddiesai-in-progress/", label: "Read the write-up" },
 	},
 	{
-		number: "02",
+
 		title: "Meddies Research",
 		summary: "Vietnamese clinical AI infrastructure",
 		detail:
@@ -142,7 +149,7 @@ const projects: IndexItem[] = [
 		source: { href: "/blog/meddies-research-seven-artifacts/", label: "Read the overview" },
 	},
 	{
-		number: "03",
+
 		title: "PhD thesis",
 		summary: "Correcting scientific facts in language models",
 		detail:
@@ -152,17 +159,17 @@ const projects: IndexItem[] = [
 		source: { href: "/blog/phd-thesis-fact-correction/", label: "Read the direction note" },
 	},
 	{
-		number: "04",
+
 		title: "SmolDLM",
 		summary: "A diffusion language model trained from scratch",
 		detail:
 			"A 144M-parameter diffusion language model built over two weekends in early 2026. The project documents the practical training and debugging work.",
 		tag: "Writing",
-		image: "/assets/open-dllm/hero-technical.webp",
+		image: "/assets/travel/como.webp",
 		source: { href: "/blog/open-dllm/", label: "Read the build note" },
 	},
 	{
-		number: "05",
+
 		title: "Pensez",
 		summary: "French-English reasoning LLM",
 		detail:
@@ -172,9 +179,33 @@ const projects: IndexItem[] = [
 		source: { href: "/blog/pensez-french-reasoning/", label: "Read the write-up" },
 	},
 ];
+const googleScholar = "https://scholar.google.com/citations?user=3voc4NEAAAAJ&hl=en";
+const pensezTitle = "Pensez: Moins de données, meilleur raisonnement – Repenser les LLM français";
+const emnlpTitle = "Web Search Is Not Enough: LLMs Fail to Account for Paper Retraction Status";
+const emnlpPaper = "https://aclanthology.org/2026.findings-emnlp.2070/";
+
+
 const research: IndexItem[] = [
 	{
-		number: "01",
+		title: emnlpTitle,
+		summary: "Huy Hoang Ha, Benoit Favre, Cyril Labbe, and François Portet · Findings of EMNLP 2026",
+		detail: "The paper tests whether language models use retrieved evidence about retracted papers when answering questions and recommending citations.",
+		tag: "Paper",
+		image: "/assets/travel/budapest.webp",
+		source: { href: emnlpPaper, label: "Read the paper" },
+	},
+	{
+
+		title: pensezTitle,
+		summary: "Huy Hoang Ha · TALN 2025 · pp. 573–598",
+		detail: "A study of how curated bilingual training examples affect mathematical reasoning in a French–English language model.",
+		tag: "Paper",
+		image: "/assets/heroes/pensez-french-reasoning.webp",
+		source: { href: "https://aclanthology.org/2025.jeptalnrecital-taln.35/", label: "Read the paper" },
+		article: { href: "/blog/pensez-french-reasoning/", label: "Read the write-up" },
+	},
+	{
+
 		title: "Meddies PII v2",
 		summary: "Multilingual identifier span extraction",
 		detail:
@@ -184,7 +215,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-pii-v2/", label: "Read the write-up" },
 	},
 	{
-		number: "02",
+
 		title: "Meddies Embedding Data",
 		summary: "Multilingual retrieval pairs",
 		detail: "Query and passage pairs for multilingual retrieval research.",
@@ -193,7 +224,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-embedding-data/", label: "Read the write-up" },
 	},
 	{
-		number: "03",
+
 		title: "Meddies ASR Synthetic Dialog",
 		summary: "Clinical speech and aligned text",
 		detail: "Synthetic clinical speech and aligned text for speech-recognition research.",
@@ -202,7 +233,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-asr-synthetic-dialog/", label: "Read the write-up" },
 	},
 	{
-		number: "04",
+
 		title: "Meddies Consultant",
 		summary: "Synthetic clinical conversations",
 		detail: "Synthetic clinical conversations for research and evaluation.",
@@ -211,7 +242,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-consultant/", label: "Read the write-up" },
 	},
 	{
-		number: "05",
+
 		title: "Meddies Persona",
 		summary: "Vietnamese patient personas",
 		detail: "Synthetic Vietnamese patient personas for research use.",
@@ -220,7 +251,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-persona/", label: "Read the write-up" },
 	},
 	{
-		number: "06",
+
 		title: "Meddies Patient Safety",
 		summary: "Clinical red-team prompts",
 		detail: "Clinical red-team prompts for model safety evaluation.",
@@ -229,7 +260,7 @@ const research: IndexItem[] = [
 		article: { href: "/blog/meddies-patient-safety/", label: "Read the write-up" },
 	},
 	{
-		number: "07",
+
 		title: "Meddies QA",
 		summary: "Public question-answer data",
 		detail: "A public question-answer dataset.",
@@ -239,14 +270,39 @@ const research: IndexItem[] = [
 	},
 ];
 
+function CardHeading({ title, children }: { title: string; children?: ReactNode }) {
+	return <header className="card-heading"><h1>{title}</h1>{children}</header>;
+}
+
+function CardContent({ image, title, summary, label }: {
+	image?: string;
+	title: string;
+	summary: string;
+	label?: string;
+}) {
+	return (
+		<>
+			{image && <span className="post-cover"><img src={image} alt="" loading="lazy" /></span>}
+			<span className="card-copy">
+				{label && <small>{label}</small>}
+				<b>{title}</b>
+				<span>{summary}</span>
+			</span>
+			<span className="card-arrow" aria-hidden="true">→</span>
+		</>
+	);
+}
+
 function IndexPanel({
 	title,
 	items,
 	open,
+	profileHref,
 }: {
 	title: string;
 	items: IndexItem[];
 	open: (route: string) => void;
+	profileHref?: string;
 }) {
 	const [history, setHistory] = useState<IndexItem[]>([]);
 	const [historyIndex, setHistoryIndex] = useState(-1);
@@ -279,7 +335,6 @@ function IndexPanel({
 							loading="lazy"
 						/>
 					)}
-					<p className="entry-number">{selected.number}</p>
 					<h1>{selected.title}</h1>
 					<p>{selected.detail}</p>
 					{source && (
@@ -322,88 +377,115 @@ function IndexPanel({
 				</div>
 			) : (
 				<div className="list-panel">
-					<h1>{title}</h1>
-					{items.map((item) => (
-						<button
-							type="button"
-							className="index-entry"
-							key={item.number}
-							onClick={() => select(item)}
-						>
-							{item.image ? (
-								<img className="entry-thumb" src={item.image} alt="" loading="lazy" />
-							) : (
-								<span>{item.number}</span>
-							)}
-							<div>
-								<b>{item.title}</b>
-								<p>{item.summary}</p>
-							</div>
-							{item.tag && <em>{item.tag}</em>}
-							<strong aria-hidden="true">→</strong>
-						</button>
-					))}
+					<CardHeading title={title}>
+						{profileHref && <a className="source-link" href={profileHref}>Google Scholar ↗</a>}
+					</CardHeading>
+					<div className="card-list">
+						{items.map((item) => (
+							<button type="button" className="index-entry" key={item.title} onClick={() => select(item)}>
+								<CardContent image={item.image} title={item.title} summary={item.summary} label={item.tag} />
+							</button>
+						))}
+					</div>
 				</div>
 			)}
 		</div>
 	);
 }
 function ProjectsPanel({ open }: { open: (route: string) => void }) {
-	return <IndexPanel title="Projects with clinical stakes." items={projects} open={open} />;
+	return <IndexPanel title="Projects" items={projects} open={open} />;
 }
 function ResearchPanel({ open }: { open: (route: string) => void }) {
 	return (
-		<IndexPanel title="Useful intelligence needs evidence." items={research} open={open} />
+		<IndexPanel title="Research" items={research} open={open} profileHref={googleScholar} />
 	);
 }
-type Destination = {
-	country: string;
-	flag: string;
-	region: "Asia" | "Europe";
-	photoPath?: string;
-};
+const travelRegions = ["All", "Asia", "Europe"] as const;
+const travelGroups = [
+	["Austria","🇦🇹","Europe",["Vienna"]],
+	["Hungary","🇭🇺","Europe",["Budapest"]],
+	["Belgium","🇧🇪","Europe",["Antwerp","Ghent","Bruges","Brussels"]],
+	["France","🇫🇷","Europe",["Paris","Grenoble","Lyon","French Alps","Rouen","Étretat","Strasbourg","Colmar","Annecy","Aussois","Chambéry","Chamonix","Aix-les-Bains"]],
+	["Italy","🇮🇹","Europe",["Rome","Milan","Como","Florence","Pisa"]],
+	["Vatican City","🇻🇦","Europe",["Vatican City"]],
+	["Spain","🇪🇸","Europe",["Barcelona"]],
+	["Switzerland","🇨🇭","Europe",["Geneva"]],
+	["Germany","🇩🇪","Europe",["Düsseldorf","Berlin","Cologne"]],
+	["Netherlands","🇳🇱","Europe",["Amsterdam"]],
+	["Czechia","🇨🇿","Europe",["Prague"]],
+	["Greece","🇬🇷","Europe",["Athens","Santorini"]],
+	["Vietnam", "🇻🇳", "Asia", ["Vietnam"]],
+	["Thailand", "🇹🇭", "Asia", ["Thailand"]],
+	["Singapore", "🇸🇬", "Asia", ["Singapore"]],
+	["Myanmar", "🇲🇲", "Asia", ["Myanmar"]],
+	["Malaysia", "🇲🇾", "Asia", ["Malaysia"]],
+	["China", "🇨🇳", "Asia", ["China"]],
+	["Taiwan", "🇹🇼", "Asia", ["Taiwan"]],
+	["South Korea", "🇰🇷", "Asia", ["South Korea"]],
+	["Qatar", "🇶🇦", "Asia", ["Qatar"]],
+] as const;
+const photosByCity = new Map(cityPhotos.map((photo) => [photo.subject, photo]));
 
-const destinations: Destination[] = [
-	{ country: "Vietnam", flag: "🇻🇳", region: "Asia", photoPath: "/assets/travel/vietnam.webp" },
-	{ country: "Thailand", flag: "🇹🇭", region: "Asia", photoPath: "/assets/travel/thailand.webp" },
-	{ country: "Singapore", flag: "🇸🇬", region: "Asia", photoPath: "/assets/travel/singapore.webp" },
-	{ country: "Myanmar", flag: "🇲🇲", region: "Asia", photoPath: "/assets/travel/myanmar.webp" },
-	{ country: "Malaysia", flag: "🇲🇾", region: "Asia", photoPath: "/assets/travel/malaysia.webp" },
-	{ country: "China", flag: "🇨🇳", region: "Asia", photoPath: "/assets/travel/china.webp" },
-	{ country: "Taiwan", flag: "🇹🇼", region: "Asia", photoPath: "/assets/travel/taiwan.webp" },
-	{ country: "South Korea", flag: "🇰🇷", region: "Asia", photoPath: "/assets/travel/south-korea.webp" },
-	{ country: "France", flag: "🇫🇷", region: "Europe", photoPath: "/assets/france-representative.jpg" },
-	{ country: "Switzerland", flag: "🇨🇭", region: "Europe", photoPath: "/assets/travel/switzerland.webp" },
-	{ country: "Czechia", flag: "🇨🇿", region: "Europe", photoPath: "/assets/travel/czechia.webp" },
-	{ country: "Germany", flag: "🇩🇪", region: "Europe", photoPath: "/assets/travel/germany.webp" },
-	{ country: "Belgium", flag: "🇧🇪", region: "Europe", photoPath: "/assets/travel/belgium.webp" },
-	{ country: "Spain", flag: "🇪🇸", region: "Europe", photoPath: "/assets/travel/spain.webp" },
-	{ country: "Italy", flag: "🇮🇹", region: "Europe", photoPath: "/assets/travel/italy.webp" },
-	{ country: "Vatican City", flag: "🇻🇦", region: "Europe", photoPath: "/assets/travel/vatican-city.webp" },
-	{ country: "Qatar", flag: "🇶🇦", region: "Asia", photoPath: "/assets/travel/qatar.webp" },
-	{ country: "Netherlands", flag: "🇳🇱", region: "Europe", photoPath: "/assets/travel/netherlands.webp" },
-	{ country: "Greece", flag: "🇬🇷", region: "Europe", photoPath: "/assets/travel/greece.webp" },
+const conferences = [
+	{
+		event: "EMNLP 2026",
+		when: "Budapest, Hungary · October 2026",
+		title: emnlpTitle,
+		role: "Author",
+		href: emnlpPaper,
+		image: "/assets/travel/budapest.webp",
+	},
+	{
+		event: "Building Commons for Clinical LLMs",
+		when: "Paris, France · 1–2 October 2026",
+		title: "Building Commons for Clinical LLMs",
+		role: "Attendee",
+		href: "https://health-data-hub.fr/page/building-commons-clinical-llms-international-conference",
+		image: "/assets/travel/french-alps.webp",
+	},
+	{
+		event: "GOSIM Paris 2026",
+		when: "Paris, France · May 2026",
+		title: "GOSIM Paris 2026",
+		role: "Attendee",
+		href: "https://paris2026.gosim.org/",
+		image: "/assets/travel/paris.webp",
+	},
+	{
+		event: "CORIA–TALN 2025",
+		when: "Marseille, France · July 2025",
+		title: pensezTitle,
+		role: "Speaker",
+		href: "https://coria-taln-2025.lis-lab.fr/programme-detaille/",
+		image: "/assets/travel/etretat.webp",
+	},
+	{
+		event: "GOSIM AI Paris 2025",
+		when: "Paris, France · 6 May 2025",
+		title: "Spatial Reasoning LLM: Enhancing 2D & 3D Understanding for Robotic Manipulation and Navigation",
+		role: "Speaker",
+		href: "https://paris2025.gosim.org/speakers/huy-hoang-ha/",
+		image: "/assets/travel/paris.webp",
+	},
+	{
+		event: "Asian Federation for Pharmaceutical Sciences Conference 2023",
+		when: "Hanoi, Vietnam · November 2023",
+		title: "Developing an AI assistant to support assessment of outpatient prescriptions",
+		role: "Speaker",
+		href: "https://afps2023.hup.edu.vn/public/doc/7.11.23.ProgramBook.pdf",
+		image: "/assets/travel/vietnam.webp",
+	},
 ];
-
-const conferencePlaceholders = ["Photo 01", "Photo 02", "Photo 03"];
 
 function ConferencesPanel() {
 	return (
-		<section className="travel-panel" aria-labelledby="conferences-title">
-			<div className="travel-heading">
-				<div>
-					<p className="eyebrow">TALKS</p>
-					<h1 id="conferences-title">Conferences</h1>
-				</div>
-			</div>
-			<div className="destination-grid">
-				{conferencePlaceholders.map((label) => (
-					<article className="destination-card" key={label}>
-						<div className="destination-photo" aria-label={`${label} placeholder`}>
-							<span aria-hidden="true" />
-						</div>
-						<p>{label}</p>
-					</article>
+		<section className="list-panel catalog-panel" aria-label="Conferences">
+			<CardHeading title="Conferences" />
+			<div className="card-list">
+				{conferences.map(({ event, when, title, role, href, image }) => (
+					<a className="index-entry conference-entry" href={href} key={event}>
+						<CardContent image={image} title={title} label={`${role} · ${when}`} summary={title !== event ? event : event.startsWith("GOSIM") ? "Conference and photo gallery" : "Event and proceedings"} />
+					</a>
 				))}
 			</div>
 		</section>
@@ -411,10 +493,7 @@ function ConferencesPanel() {
 }
 
 function TravelPanel() {
-	const [filter, setFilter] = useState<"All" | Destination["region"]>("All");
-	const visible = destinations.filter(
-		(destination) => filter === "All" || destination.region === filter,
-	);
+	const [filter, setFilter] = useState<(typeof travelRegions)[number]>("All");
 	return (
 		<section className="travel-panel" aria-labelledby="travel-title">
 			<div className="travel-heading">
@@ -423,34 +502,36 @@ function TravelPanel() {
 					<h1 id="travel-title">Places I&apos;ve been</h1>
 				</div>
 				<div className="travel-filter" aria-label="Filter destinations">
-					{(["All", "Asia", "Europe"] as const).map((item) => (
-						<button
-							type="button"
-							key={item}
-							aria-pressed={filter === item}
-							onClick={() => setFilter(item)}
-						>
+					{travelRegions.map((item) => (
+						<button type="button" key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>
 							{item}
 						</button>
 					))}
 				</div>
 			</div>
-			<div className="destination-grid">
-				{visible.map((destination) => (
-					<article className="destination-card" key={destination.country}>
-						<div className="destination-photo" aria-label={`${destination.country} photo frame`}>
-							{destination.photoPath ? (
-								<img src={destination.photoPath} alt={`${destination.country} travel`} />
-							) : (
-								<span aria-hidden="true" />
-							)}
-						</div>
-						<p>
-							<span aria-hidden="true">{destination.flag}</span> {destination.country}
-						</p>
-					</article>
-				))}
-			</div>
+			{travelGroups.filter(([, , region]) => filter === "All" || filter === region).map(([country, flag, region, cities]) => (
+				<section className="travel-group" key={country}>
+					<h2><span aria-hidden="true">{flag}</span> {country}</h2>
+					<div className="destination-grid">
+						{cities.map((city) => {
+							const photo = photosByCity.get(city);
+							const photoPath = photo
+								? `/assets/travel/${photo.file}`
+								: region === "Asia" ? `/assets/travel/${city.toLowerCase().replaceAll(" ", "-")}.webp` : null;
+							return (
+								<article className="destination-card" key={city}>
+									{photoPath && (
+										<div className="destination-photo">
+											<img src={photoPath} alt="" loading="lazy" />
+										</div>
+									)}
+									<p>{city}</p>
+								</article>
+							);
+						})}
+					</div>
+				</section>
+			))}
 		</section>
 	);
 }
@@ -466,7 +547,7 @@ function ContactPanel() {
 				<a href="https://github.com/hahuyhoang411" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 				<a href="https://www.linkedin.com/in/hoanghavn/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
 				<a href="https://x.com/HaHoang411" target="_blank" rel="noopener noreferrer">X ↗</a>
-				<a href="https://scholar.google.com/citations?user=3voc4NEAAAAJ&hl=en&authuser=1" target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>
+				<a href={googleScholar} target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>
 				<a href="https://www.threads.com/@hahuyhoanghhh" target="_blank" rel="noopener noreferrer">Threads ↗</a>
 			</nav>
 		</div>
@@ -488,9 +569,8 @@ function WritingPanel({ open }: { open: (route: string) => void }) {
 		[posts, query],
 	);
 	return (
-		<div className="writing-panel">
-			<div className="writing-head">
-				<h1>Notes from the work.</h1>
+		<div className="list-panel catalog-panel">
+			<CardHeading title="Writing">
 				<label>
 					Search writing
 					<input
@@ -499,7 +579,7 @@ function WritingPanel({ open }: { open: (route: string) => void }) {
 						placeholder="Topics, tags, titles"
 					/>
 				</label>
-			</div>
+			</CardHeading>
 			{posts === null ? (
 				<p>Loading articles…</p>
 			) : results.length === 0 ? (
@@ -510,10 +590,11 @@ function WritingPanel({ open }: { open: (route: string) => void }) {
 					</button>
 				</div>
 			) : (
-				<div className="post-list">
+				<div className="post-list card-list">
 					{results.map((post) => (
 						<a
 							key={post.id}
+							className="index-entry"
 							href={canonicalPath(`/blog/${post.id}`)}
 							onClick={(event) => {
 								if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -521,16 +602,7 @@ function WritingPanel({ open }: { open: (route: string) => void }) {
 								open(`/blog/${post.id}`);
 							}}
 						>
-							<span className="post-cover">
-								<img src={post.heroImage} alt={`${post.title} cover`} />
-							</span>
-							<span className="post-copy">
-								<small>
-									{post.date}, {post.readTime}
-								</small>
-								<b>{post.title}</b>
-								<span>{post.excerpt}</span>
-							</span>
+							<CardContent image={post.heroImage} title={post.title} summary={post.excerpt} label={`${post.date} · ${post.readTime}`} />
 						</a>
 					))}
 				</div>
@@ -659,30 +731,20 @@ export default function DesktopShell() {
 	const [windows, setWindows] = useState<DesktopWindow[]>(() =>
 		openWindow([], location.pathname, desktopBounds()),
 	);
-	const [mobile, setMobile] = useState(() => window.innerWidth < 700);
-	const [appsOpen, setAppsOpen] = useState(false);
+	const [mobile, setMobile] = useState(isMobileViewport);
 	const [aboutView, setAboutView] = useState<"about" | "career">("about");
-	const appsMenu = useRef<HTMLDetailsElement>(null);
-	const appsSummary = useRef<HTMLElement>(null);
+	const launcher = useRef<HTMLElement>(null);
 	const routeRef = useRef(normalizeRoutePath(location.pathname));
-	const pendingFocus = useRef<AppId | "apps" | null>(null);
+	const pendingFocus = useRef<{ id: AppId; launcher?: boolean } | null>(null);
 	const routeApp = appForRoute(location.pathname);
 	const active = activeWindow(windows)?.id ?? null;
-	const closeApps = useCallback(() => {
-		if (appsMenu.current) appsMenu.current.open = false;
-		setAppsOpen(false);
-		appsSummary.current?.focus();
-	}, []);
 	useEffect(() => {
 		const update = () => {
-			setMobile(window.innerWidth < 700);
+			setMobile(isMobileViewport());
 			setWindows((current) =>
 				current.map((item) => ({
 					...item,
-					rect: clampRect(item.rect, {
-						width: window.innerWidth,
-						height: window.innerHeight - 78,
-					}),
+					rect: clampRect(item.rect, desktopBounds()),
 				})),
 			);
 		};
@@ -702,27 +764,17 @@ export default function DesktopShell() {
 		const target = pendingFocus.current;
 		if (!target) return;
 		pendingFocus.current = null;
-		if (target === "apps") {
-			appsSummary.current?.focus();
+		if (target.launcher) {
+			const app = target.id === "article" ? "writing" : target.id === "not-found" ? "about" : target.id;
+			launcher.current?.querySelector<HTMLElement>(`[data-launch-app="${app}"]`)?.focus();
 			return;
 		}
 		document
 			.querySelector<HTMLElement>(
-				`[data-window-id="${target}"] .window-titlebar`,
+				`[data-window-id="${target.id}"] .window-titlebar`,
 			)
 			?.focus();
 	}, [windows]);
-	useEffect(() => {
-		if (!appsOpen) return;
-		const dismiss = (event: PointerEvent) => {
-			if (appsMenu.current?.contains(event.target as Node)) return;
-			closeApps();
-		};
-		window.addEventListener("pointerdown", dismiss);
-		return () => {
-			window.removeEventListener("pointerdown", dismiss);
-		};
-	}, [appsOpen, closeApps]);
 	const navigateTo = (route: string) => {
 		const normalized = normalizeRoutePath(route);
 		if (routeRef.current === normalized) return;
@@ -730,9 +782,8 @@ export default function DesktopShell() {
 		navigate(normalized);
 	};
 	const open = (route: string) => {
-		pendingFocus.current = appForRoute(route);
+		pendingFocus.current = { id: appForRoute(route) };
 		setWindows((current) => openWindow(current, route, desktopBounds()));
-		setAppsOpen(false);
 		navigateTo(route);
 	};
 	const focus = (id: AppId) => {
@@ -748,7 +799,7 @@ export default function DesktopShell() {
 	const minimize = (id: AppId) => {
 		const result = dismissAndReveal(windows, id, true);
 		setWindows(result.windows);
-		pendingFocus.current = result.active?.id ?? "apps";
+		pendingFocus.current = result.active ? { id: result.active.id } : { id, launcher: true };
 		if (result.active) {
 			navigateTo(result.active.route);
 		}
@@ -773,7 +824,7 @@ export default function DesktopShell() {
 		if (id === "about") setAboutView("about");
 		const result = dismissAndReveal(windows, id, false);
 		setWindows(result.windows);
-		pendingFocus.current = result.active?.id ?? "apps";
+		pendingFocus.current = result.active ? { id: result.active.id } : { id, launcher: true };
 		if (result.active) {
 			navigateTo(result.active.route);
 		}
@@ -816,7 +867,7 @@ export default function DesktopShell() {
 					: routeApp === "travel"
 						? "Places Hoang Ha has visited across Asia and Europe."
 						: routeApp === "conferences"
-							? "Conference talks by Hoang Ha."
+							? "Conference talks and events attended by Hoang Ha."
 							: routeApp === "contact"
 							? "Contact Hoang Ha for research, healthcare AI, and collaboration."
 							: routeApp === "not-found"
@@ -865,118 +916,56 @@ export default function DesktopShell() {
 				>
 					Hoang Ha
 				</Link>
-				<details
-					className="apps-menu"
-					ref={appsMenu}
-					open={appsOpen}
-					onToggle={(event) =>
-						setAppsOpen((event.currentTarget as HTMLDetailsElement).open)
-					}
-					onKeyDown={(event) => {
-						if (event.key !== "Escape") return;
-						event.preventDefault();
-						closeApps();
-					}}
-				>
-					<summary ref={appsSummary}>Apps</summary>
-					<div>
-						{[...apps, { id: "contact", label: "Contact", route: "/contact" }].map(({ id, label, route }) => (
-							<a
-								key={id}
-								href={canonicalPath(route)}
-								onClick={(event) => {
-									if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-									event.preventDefault();
-									open(route);
-								}}
-							>
-								{label}
-							</a>
-						))}
-						<a
-							href="https://meddies.ai"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="Visit Meddies AI, opens in a new tab"
-							onClick={closeApps}
-						>
-							Meddies ↗
-						</a>
-					</div>
-				</details>
 			</header>
 			<main id="desktop-content" className="desktop-area" data-route={normalizeRoutePath(location.pathname)}>
 				<StickerWall />
-				{!mobile && (
-					<div className="desktop-icons">
-						<a
-							className="meddies-icon"
-							href="https://meddies.ai"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="Visit Meddies AI, opens in a new tab"
-						>
-							<img src="/assets/meddies-logo.webp" alt="" />
-							<span>Meddies</span>
-						</a>
-						{apps.map(({ id, label, route, Icon }) => (
-							<a
-								key={id}
-								href={canonicalPath(route)}
-								aria-label={`Open ${label}`}
-								onClick={(event) => {
-									if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-									event.preventDefault();
-									open(route);
-								}}
-							>
-								<Icon />
-								<span>{label}</span>
-							</a>
-						))}
-					</div>
-				)}
-				{visible.map((window) => (
-					<WindowFrame
-						key={window.id}
-						window={window}
-						active={window.id === active}
-						mobile={mobile}
-						onFocus={() => focus(window.id)}
-						onClose={() => close(window.id)}
-						onMinimize={() => minimize(window.id)}
-						onMaximize={() => maximize(window)}
-						onRect={(rect) => updateRect(window.id, rect)}
+				<nav className="desktop-icons" aria-label="App launcher" ref={launcher}>
+					<a
+						className="meddies-icon"
+						href="https://meddies.ai"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Visit Meddies AI, opens in a new tab"
 					>
-						{body(window)}
-					</WindowFrame>
-				))}
-			</main>
-			<footer className="desktop-taskbar">
-				<div className="task-apps">
-					{windows.map((window) => (
-						<button
-							type="button"
-							key={window.id}
-							className={window.id === active ? "is-active" : ""}
-							onClick={() => focus(window.id)}
+						<img src="/assets/meddies-logo.webp" alt="" />
+						<span>Meddies</span>
+					</a>
+					{apps.map(({ id, label, route, Icon }) => (
+						<a
+							key={id}
+							href={canonicalPath(route)}
+							data-launch-app={id}
+							aria-current={active === id ? "page" : undefined}
+							aria-label={`Open ${label}`}
+							onClick={(event) => {
+								if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+								event.preventDefault();
+								open(route);
+							}}
 						>
-							{window.title}
-						</button>
+							<Icon />
+							<span>{label}</span>
+						</a>
+					))}
+				</nav>
+				<div className="window-stack" style={{ left: mobile ? 0 : DESKTOP_RAIL_WIDTH }}>
+					{visible.map((window) => (
+						<WindowFrame
+							key={window.id}
+							window={window}
+							active={window.id === active}
+							mobile={mobile}
+							onFocus={() => focus(window.id)}
+							onClose={() => close(window.id)}
+							onMinimize={() => minimize(window.id)}
+							onMaximize={() => maximize(window)}
+							onRect={(rect) => updateRect(window.id, rect)}
+						>
+							{body(window)}
+						</WindowFrame>
 					))}
 				</div>
-				<a
-					className="task-contact"
-					href={canonicalPath("/contact")}
-					onClick={(event) => {
-						if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-						event.preventDefault();
-						open("/contact");
-					}}
-				>
-					<Mail size={13} /> Contact
-				</a>
-			</footer>
+			</main>
 		</div>
 	);
 }
