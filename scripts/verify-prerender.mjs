@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdir, readFile, stat } from "node:fs/promises";
-import { join, normalize } from "node:path";
+import { serveDist } from "./serve-dist.mjs";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium } from "playwright";
 import { publicRoutes } from "./site-routes.mjs";
 
-const dist = join(process.cwd(), "dist");
-const host = "127.0.0.1";
 const evidenceDir = "/tmp/seo-prerender-evidence";
-const contentType = (path) => path.endsWith(".xml") ? "application/xml" : path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : "text/html; charset=utf-8";
+
 async function waitForMetadata(page, expected) {
   await page.waitForFunction(
     ({ title, canonical, robots }) =>
@@ -20,43 +18,8 @@ async function waitForMetadata(page, expected) {
     expected,
   );
 }
-async function fileFor(pathname) {
-  const clean = normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
-  const direct = join(dist, clean);
-  try { if ((await stat(direct)).isFile()) return direct; } catch {}
-  if (pathname.endsWith("/")) {
-    const index = join(direct, "index.html");
-    try { if ((await stat(index)).isFile()) return index; } catch {}
-  }
-  return join(dist, "404.html");
-}
-async function directoryIndexFor(pathname) {
-  if (pathname === "/" || pathname.endsWith("/")) return undefined;
-  const clean = normalize(decodeURIComponent(pathname)).replace(/^[/\\]+/, "");
-  const index = join(dist, clean, "index.html");
-  try {
-    return (await stat(index)).isFile() ? index : undefined;
-  } catch {
-    return undefined;
-  }
-}
-const server = createServer(async (request, response) => {
-  const url = new URL(request.url ?? "/", "http://localhost");
-  const pathname = url.pathname;
-  if (await directoryIndexFor(pathname)) {
-    response.writeHead(301, { location: `${pathname}/${url.search}` });
-    response.end();
-    return;
-  }
-  const file = await fileFor(pathname);
-  const missing = file.endsWith("404.html") && pathname !== "/404.html";
-  response.writeHead(missing ? 404 : 200, { "content-type": contentType(file) });
-  response.end(await readFile(file));
-});
-await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, host, resolve); });
-const address = server.address();
-if (!address || typeof address === "string") throw new Error("No verification port");
-const origin = `http://${host}:${address.port}`;
+
+const { server, origin } = await serveDist();
 try {
   const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
   const routes = [...sitemap.matchAll(/<loc>https:\/\/hahuyhoang411\.github\.io(.*?)<\/loc>/g)].map((match) => match[1]);

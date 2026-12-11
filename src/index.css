@@ -1,104 +1,29 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
-
+@import "tailwindcss" source(".");
+@source "../index.html";
 @plugin "@tailwindcss/typography";
 
-:root {
-  --background: hsl(40 20% 99%);
-  --foreground: hsl(180 10% 12%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(180 10% 12%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(180 10% 12%);
-  --primary: hsl(175 55% 23%);
-  --primary-foreground: hsl(40 20% 99%);
-  --secondary: hsl(170 20% 95%);
-  --secondary-foreground: hsl(175 40% 18%);
-  --muted: hsl(40 15% 95%);
-  --muted-foreground: hsl(180 5% 45%);
-  --accent: hsl(38 92% 50%);
-  --accent-foreground: hsl(30 60% 12%);
-  --destructive: hsl(0 84% 60%);
-  --destructive-foreground: hsl(0 0% 100%);
-  --border: hsl(40 15% 88%);
-  --input: hsl(40 15% 88%);
-  --ring: hsl(175 55% 23%);
-  --code-block: hsl(180 15% 10%);
-  --code-block-foreground: hsl(40 15% 90%);
-  --overlay: hsl(0 0% 0%);
-  --hero-glass: hsl(0 0% 100%);
-  --radius: 0.5rem;
-}
-
-.dark {
-  --background: hsl(180 15% 6%);
-  --foreground: hsl(40 15% 92%);
-  --card: hsl(180 12% 9%);
-  --card-foreground: hsl(40 15% 92%);
-  --popover: hsl(180 12% 9%);
-  --popover-foreground: hsl(40 15% 92%);
-  --primary: hsl(172 50% 45%);
-  --primary-foreground: hsl(180 15% 6%);
-  --secondary: hsl(175 20% 14%);
-  --secondary-foreground: hsl(40 15% 92%);
-  --muted: hsl(175 12% 14%);
-  --muted-foreground: hsl(40 10% 60%);
-  --accent: hsl(38 80% 55%);
-  --accent-foreground: hsl(30 60% 12%);
-  --destructive: hsl(0 63% 31%);
-  --destructive-foreground: hsl(40 15% 98%);
-  --border: hsl(175 15% 16%);
-  --input: hsl(175 15% 16%);
-  --ring: hsl(172 50% 45%);
-  --code-block: hsl(180 12% 12%);
-  --code-block-foreground: hsl(40 15% 90%);
-  --overlay: hsl(0 0% 0%);
-  --hero-glass: hsl(0 0% 100%);
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-code-block: var(--code-block);
-  --color-code-block-foreground: var(--code-block-foreground);
-  --color-overlay: var(--overlay);
-  --color-hero-glass: var(--hero-glass);
-
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
-
+@theme {
+  --color-background: hsl(40 20% 99%);
+  --color-foreground: hsl(180 10% 12%);
+  --color-primary: hsl(175 55% 23%);
+  --color-primary-foreground: var(--color-background);
+  --color-muted: hsl(40 15% 95%);
+  --color-muted-foreground: hsl(180 5% 45%);
+  --color-border: hsl(40 15% 88%);
+  --color-code-block: hsl(180 15% 10%);
+  --color-code-block-foreground: hsl(40 15% 90%);
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
 }
 
 /* Base styles */
 * {
-  border-color: var(--border);
+  border-color: var(--color-border);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
 }
 
 /* Offset scroll targets for sticky header */
@@ -108,7 +33,8 @@ body {
 }
 
 /* Blog prose styles */
-.prose .image-container {
+.prose .image-container,
+.prose .video-container {
   @apply my-8 text-center;
 }
 .prose .image-container img {
@@ -116,12 +42,6 @@ body {
 }
 .prose .image-caption {
   @apply text-sm text-muted-foreground italic;
-}
-.prose .video-container {
-  @apply my-8 text-center;
-}
-.prose .video-container video {
-  @apply max-w-full rounded-lg shadow-md;
 }
 .prose .video-caption {
   @apply text-sm text-muted-foreground italic mt-2;

@@ -1,41 +1,42 @@
-# Hoang Ha
+# Ha’s desk
 
-Personal portfolio and markdown blog for Hoang Ha, pharmacist and LLM researcher. The site is a Vite + React + TypeScript single-page application deployed to GitHub Pages at [hahuyhoang411.github.io](https://hahuyhoang411.github.io).
+Hoang Ha’s [portfolio and blog](https://hahuyhoang411.github.io) run on React, TypeScript and Vite. GitHub Pages serves the static build.
 
 ## Local development
+
+Use npm with Node.js 22.18 or later in the 22.x series, or Node.js 24 or later. The build and browser tests need Google Chrome installed locally.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-npm and `package-lock.json` are the canonical package-manager contract.
-The build and test scripts require Node.js 22.18.0 or newer on the 22.x line, or Node.js 24 or newer, because they use Node's TypeScript stripping runtime.
-
-## Commands
+## Checks
 
 ```sh
-npm run build      # production assets, browser-prerendered route HTML, sitemap
-npm run test:seo   # production-shaped static-route, raw HTML, 404, and no-JavaScript checks
-npm run typecheck  # TypeScript project build
-npm run lint       # ESLint
-npm test           # desktop-window behavior tests
-npm run preview    # preview the built app
-node scripts/build-vietnam-stickers.mjs  # rebuild derived Vietnam sticker PNGs
-npm run deploy     # build and publish dist/ with gh-pages
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:seo
 ```
 
-`npm run build` uses Playwright's `channel: "chrome"` to prerender the real app. An installed Google Chrome is therefore a build prerequisite; no bundled browser download or dependency installation is implied.
+For browser tests, run `npm run dev -- --host 127.0.0.1 --port 4174 --strictPort` in one terminal and `npx playwright test` in another. Set `PLAYWRIGHT_BASE_URL` to use an existing server.
 
-## Architecture
+The build captures each public route in Chrome and writes its HTML, the sitemap and a separate noindex `404.html` to `dist/`. Capture accepts requests only to its local server. The SEO checks verify redirects, metadata and pages with JavaScript disabled. They save screenshots in `/tmp/seo-prerender-evidence/`.
 
-`src/App.tsx` mounts React Router and the desktop shell. `src/components/desktop/DesktopShell.tsx` composes the desktop apps and routing; `WindowFrame.tsx` owns window chrome; `model.ts` contains testable window-state rules. Posts are markdown files in `src/data/blog-posts/`, parsed by `src/utils/blogUtils.ts`; the article renderer is lazy-loaded.
+`npm run preview` serves the build locally. `npm run deploy` rebuilds and publishes it to GitHub Pages.
 
-Routes: `/` and `/about` (About, including Career Explorer), `/projects`, `/research`, `/travel`, `/blog`, `/blog/:slug`, and `/contact`.
+## Where to make changes
 
-The production build captures the real browser-rendered app into `dist/<route>/index.html` for each public route and writes a separate noindex `dist/404.html`. `scripts/site-routes.mjs` is the shared route inventory for sitemap generation and capture. The capture uses loopback-only Google Chrome, permits requests only to its exact ephemeral capture origin, waits for explicit content selectors, and cleans up its server and browser on success or failure. `npm run test:seo` captures temporary no-JavaScript and post-JavaScript screenshots under `/tmp/seo-prerender-evidence/`; production builds write no screenshot evidence.
+- [Apps](src/data/apps.ts) defines launcher entries, routes and metadata. [Site routes](scripts/site-routes.mjs) adds blog posts and the `/about/` alias for prerendering. The alias points to `/` and stays out of the sitemap.
+- [DesktopShell](src/components/desktop/DesktopShell.tsx) coordinates navigation, focus and panels. [WindowFrame](src/components/desktop/WindowFrame.tsx) handles dragging and resizing. [The window model](src/components/desktop/model.ts) holds the state rules.
+- [Projects](src/data/projects.ts) supplies the introduction and project details. [Research](src/data/research.ts) holds publications and conference entries.
+- [Blog posts](src/data/blog-posts/) use Markdown. [The parser](src/utils/post.ts) reads one field per line, a YYYY-MM-DD date and an inline list of tags. [The article renderer](src/components/blog/BlogPostContent.tsx) loads when a reader opens a post.
+- [Cover photos](thumbnail.md) lists image sources and credits.
 
+## Vietnam stickers
 
-## Vietnam sticker assets
+Edit crop bounds and masks in the [sticker manifest](src/components/desktop/stickers.json). Run `node scripts/build-vietnam-stickers.mjs` to rebuild the 42 derived PNGs in `public/assets/vietnam-stickers/`. The builder leaves the seven landmark files from `42.png` through `48.png` intact.
 
-Run `node scripts/build-vietnam-stickers.mjs` to rebuild the 42 derived sticker PNGs. It reads the static `src/components/desktop/stickers.json` manifest, uses the already-declared `sharp` development dependency, and writes only `public/assets/vietnam-stickers/`. The seven direct landmark PNGs (`42.png` through `48.png`) are preserved by the builder and use the same manifest for placement. The two source files, `public/assets/vietnam-sketchboard.png` and `public/assets/vietnam-stickers-extra.png`, are immutable.
+Keep `public/assets/vietnam-sketchboard.png` and `public/assets/vietnam-stickers-extra.png` unchanged. They are the source artwork.

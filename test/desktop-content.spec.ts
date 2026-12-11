@@ -258,13 +258,13 @@ test("panel navigation preserves local list history and the reader returns throu
   const forward = page.getByRole("button", { name: "Forward to detail" });
   await expect(back).toBeDisabled();
   await expect(forward).toBeDisabled();
-  await page.getByRole("button", { name: /MeddiesAI/ }).click();
+  await page.getByRole("button", { name: /Meddies App/ }).click();
   await expect(back).toBeEnabled();
   await back.click();
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(forward).toBeEnabled();
   await forward.click();
-  await expect(page.getByRole("heading", { name: "MeddiesAI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meddies App" })).toBeVisible();
   await back.click();
   await page.getByRole("button", { name: /Meddies Research/ }).click();
   await expect(forward).toBeDisabled();
@@ -439,5 +439,23 @@ test("sticker wall refits a live page after narrow, wide, and height-only resize
     await page.setViewportSize(viewport);
     await waitForStickerFit(page);
     expect(await stickerViolation(page), `${viewport.width}×${viewport.height}`).toBeNull();
+  }
+});
+
+test("tutorial videos keep their exact IDs, accessible names and captions", async ({ page }) => {
+  await page.route("https://www.youtube-nocookie.com/**", route => route.abort());
+  for (const [part, ids] of [
+    [2, ["6ifjhcFK5Oc", "4WBV049w-qk"]],
+    [3, ["qoKaCdYoF2Q", "-Aapf-0w3KQ"]],
+  ] as const) {
+    await page.goto(`/blog/code-web-${part}/`);
+    const videos = page.locator(".video-container");
+    await expect(videos).toHaveCount(ids.length);
+    for (const [i, id] of ids.entries()) {
+      const iframe = videos.nth(i).locator("iframe");
+      await expect(iframe).toHaveAttribute("src", `https://www.youtube-nocookie.com/embed/${id}`);
+      await expect(iframe).toHaveAttribute("title", /^(?!YouTube video$).+/);
+      await expect(videos.nth(i).locator(".video-caption")).toHaveText(/\S/);
+    }
   }
 });
