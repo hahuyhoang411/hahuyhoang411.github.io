@@ -64,7 +64,7 @@ export default function StickerWall() {
 						key={name}
 						style={style}
 					>
-						<img src={`/assets/vietnam-stickers/${String(index).padStart(2, "0")}.png`} alt="" />
+						<img loading="lazy" decoding="async" fetchPriority="low" src={`/assets/vietnam-stickers/${String(index).padStart(2, "0")}.png`} alt="" />
 					</div>
 				);
 			})}

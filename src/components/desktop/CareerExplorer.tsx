@@ -125,13 +125,11 @@ export default function CareerExplorer({ onBack }: { onBack: () => void }) {
 			<header className="career-explorer-header">
 				<WindowNavigation backLabel="Back to About" canGoBack onBack={onBack} />
 				<div>
-					<p className="eyebrow">CAREER EXPLORER</p>
 					<h1>Career and education</h1>
 				</div>
-				<span className="career-view-mode">List and preview</span>
 			</header>
 			<div className="career-toolbar" aria-label="Career explorer information">
-				<b>7 records</b>
+				<b>{career.length} roles and degrees</b>
 			</div>
 			<div className={`career-master-detail${mobileDetail ? " is-detail" : ""}`}>
 				<nav className="career-role-list" aria-label="Career records">

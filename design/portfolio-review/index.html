@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoang Ha • Portfolio comparison</title>
+<style>
+@font-face{font-family:DM;src:url(../../public/fonts/dm-sans.woff2)}
+@font-face{font-family:Instrument;src:url(../../public/fonts/instrument-serif.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;background:#f4f3ed;color:#242821;padding:clamp(20px,3vw,60px);max-width:2100px;font:16px/1.5 DM,system-ui,sans-serif}
+header,nav,figcaption{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}
+h1{font:normal clamp(40px,4.6vw,78px)/1.08 Instrument,Georgia,serif;letter-spacing:-.02em;margin:0}
+a{color:#135444;text-underline-offset:4px}
+a:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #977222;outline-offset:3px}
+nav{margin:25px 0 0;padding:16px 0;border-block:1px solid #cecec4}
+select,button{padding:10px 14px;border:1px solid #bcbdaf;border-radius:8px;background:#fffef9;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+button[aria-pressed=true]{color:white;background:#1a5447;border-color:#1a5447}
+select{max-width:100%}
+label{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:44px}
+input{accent-color:#1a5447;width:18px;height:18px}
+p{margin:14px 0 6px;max-width:80ch;color:#51584c}
+main{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(18px,2vw,40px);margin-top:24px}
+figure{margin:0}figcaption{margin-bottom:13px;font-size:15px}strong{font-size:20px;font-weight:600;letter-spacing:-.03em}
+img{display:block;width:100%;height:auto;box-shadow:0 1px 3px #332e2520,0 12px 30px -14px #332e2529;border-radius:9px}
+main.phone{max-width:calc((var(--n) * 395px) + 60px);margin-inline:auto}
+@media(max-width:850px){main{grid-template-columns:1fr}label{margin-left:0}figure{margin-bottom:16px}main.phone figure{width:100%;max-width:390px;margin-inline:auto}nav{gap:7px}select,button{padding-inline:10px}}
+</style>
+</head>
+<body>
+<header><h1>Hoang Ha’s portfolio</h1><span>Open any image at full size</span></header>
+<nav aria-label="Comparison controls">
+<select aria-label="Page or state"></select>
+<button aria-pressed="true" data-width="1440">Desktop</button>
+<button aria-pressed="false" data-width="390">Mobile</button>
+<label><input type="checkbox">Include original</label>
+</nav>
+<p aria-live="polite"></p>
+<main></main>
+<script>
+const states={
+ home:['Home','/','A keeps the watercolor desktop and leads with a stack of personal photos. B opens on a coastal sketch and leads straight into selected essays.'],
+ album2:['Second photo or sketch','/','Click the photo in Ha’s desk to turn the page.'],
+ album3:['Third photo or sketch','/','The images change only when you choose. Click again to return to the first image.'],
+ career:['Career and education','/','Choose a role or degree to see its details. On a phone the detail gets its own view.'],
+ projects:['Projects','/projects','The project list gives the work more space. SmolDLM now uses the cover from its own article.'],
+ 'projects-detail':['Project detail','/projects','The project description and link are visible together on desktop.'],
+ research:['Research','/research','Paper titles, authors and sources stay intact, even when titles wrap.'],
+ 'research-detail':['Paper detail','/research','Use the back arrow to return to the selected entry.'],
+ blog:['Writing','/blog','The search field is larger and the index limits each excerpt to two lines.'],
+ empty:['Empty search','/blog','A long pasted search now wraps inside the panel. Clear search restores the full list.'],
+ 'blog-open-dllm':['Article','/blog/open-dllm','A readable column keeps long headings and wide tables inside the page.'],
+ travel:['Travel','/travel','Single-stop countries can share a row. Larger collections get a full row.'],
+ asia:['Travel · Asia','/travel','Nine destinations, with one country label apiece.'],
+ conferences:['Conferences','/conferences','The event list distinguishes speaker, attendee and author.'],
+ contact:['Contact','/contact','The address is readable and selectable without opening a mail app.'],
+ missing:['Missing page','/missing','A direct route home keeps visitors out of a dead end.']
+};
+const select=document.querySelector('select'), original=document.querySelector('input'), grid=document.querySelector('main');
+for (const [key,[name]] of Object.entries(states)) select.add(new Option(name,key));
+let width=1440;
+function render(){
+ const state=select.value,[name,path,description]=states[state];
+ original.disabled=state.startsWith('album');
+ const items=[['a','A · Ha’s desk (selected)'],['b','B · Field journal (archived)']];
+ if(original.checked&&!original.disabled)items.unshift(['before','Original']);
+ grid.classList.toggle('phone',width===390);
+ grid.style.setProperty('--n',items.length);
+ document.querySelector('p').textContent=description;
+ grid.replaceChildren();
+ for(const [key,title] of items){
+  const fig=document.createElement('figure');
+  const src='screens/'+key+'-'+width+'-'+state+'.webp';
+  const live=(location.protocol==='file:'?'http://127.0.0.1:5187':location.origin)+path;
+  fig.innerHTML='<figcaption><strong>'+title+'</strong>'+(key!=='a'?'':('<a target="_blank" rel="noopener" href="'+live+'">Open Ha’s desk ↗</a>'))+'</figcaption><a target="_blank" rel="noopener" href="'+src+'"><img alt="'+title+' — '+name+'" src="'+src+'" width="'+width+'" height="'+(width===390?844:900)+'"></a>';
+  grid.append(fig);
+ }
+}
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+ width=Number(button.dataset.width);
+ for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',String(button===other));
+ render();
+};
+original.onchange=select.onchange=render;
+render();
+</script>
+</body>
+</html>

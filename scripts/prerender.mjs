@@ -1,47 +1,10 @@
-import { createServer } from "node:http";
-import { readFile, mkdir, writeFile, stat, rm } from "node:fs/promises";
-import { join, normalize } from "node:path";
+import { serveDist } from "./serve-dist.mjs";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium } from "playwright";
 import { outputFileForRoute, prerenderRoutes, SITE_URL } from "./site-routes.mjs";
 
 const dist = join(process.cwd(), "dist");
-const host = "127.0.0.1";
-const shell = join(dist, ".prerender-shell.html");
-const contentType = (path) => path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".png") ? "image/png" : path.endsWith(".webp") ? "image/webp" : "text/html; charset=utf-8";
-
-async function resolveFile(url) {
-  const pathname = decodeURIComponent(new URL(url, `http://${host}`).pathname);
-  const safePath = normalize(pathname).replace(/^[/\\]+/, "");
-  const direct = join(dist, safePath);
-  try {
-    if ((await stat(direct)).isFile()) return direct;
-  } catch {}
-  if (pathname.endsWith("/")) {
-    const directoryIndex = join(direct, "index.html");
-    try { if ((await stat(directoryIndex)).isFile()) return directoryIndex; } catch {}
-  }
-  return shell;
-}
-
-async function startServer() {
-  const server = createServer(async (request, response) => {
-    try {
-      const file = await resolveFile(request.url ?? "/");
-      response.writeHead(200, { "content-type": contentType(file), "cache-control": "no-store" });
-      response.end(await readFile(file));
-    } catch (error) {
-      response.writeHead(500, { "content-type": "text/plain" });
-      response.end(error instanceof Error ? error.message : String(error));
-    }
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, host, resolve);
-  });
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Could not allocate loopback prerender port");
-  return { server, origin: `http://${host}:${address.port}` };
-}
 
 async function waitForRoute(page, route) {
   await page.waitForSelector(`main[data-route="${route === "/" ? "/" : route.slice(0, -1)}"]`);
@@ -111,8 +74,7 @@ function snapshotHtml(html) {
 let server;
 let browser;
 try {
-  await writeFile(shell, await readFile(join(dist, "index.html")));
-  server = await startServer();
+  server = await serveDist({ shell: await readFile(join(dist, "index.html")) });
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.route(/^https?:\/\//, (route) => new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
@@ -130,5 +92,4 @@ try {
 } finally {
   await browser?.close();
   await new Promise((resolve) => server?.server.close(resolve) ?? resolve());
-  await rm(shell, { force: true });
 }
